@@ -1,6 +1,106 @@
 {% extends 'base.html' %}
-{% block title %}Задачи — JOL{% endblock %}
+{% block title %}Задачи — Dela{% endblock %}
+
 {% block content %}
-<h2>Все задачи</h2>
-<p class="text-muted">Будет реализован в Этапе 4.</p>
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h4 class="mb-0">Все задачи</h4>
+  <a href="{% url 'tasks:create' %}" class="btn btn-primary btn-sm">
+    <i class="bi bi-plus-lg"></i> Новая задача
+  </a>
+</div>
+
+<!-- Фильтры -->
+<form method="get" class="row g-2 mb-4">
+  <div class="col-sm-4 col-lg-3">
+    <select name="project" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">Все проекты</option>
+      {% for p in projects %}
+        <option value="{{ p.pk }}" {% if selected_project == p.pk|stringformat:'s' %}selected{% endif %}>
+          {{ p.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-4 col-lg-2">
+    <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">Все статусы</option>
+      {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-4 col-lg-2">
+    <select name="priority" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">Все приоритеты</option>
+      {% for val, label in priority_choices %}
+        <option value="{{ val }}" {% if selected_priority == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% if selected_project or selected_status or selected_priority %}
+  <div class="col-auto">
+    <a href="{% url 'tasks:list' %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-x"></i> Сбросить
+    </a>
+  </div>
+  {% endif %}
+</form>
+
+{% if tasks %}
+  <div class="d-flex flex-column gap-2">
+    {% for task in tasks %}
+    <div class="card priority-{{ task.priority }}">
+      <div class="card-body py-2 px-3">
+        <div class="d-flex align-items-start justify-content-between gap-2">
+          <div class="flex-grow-1 min-w-0">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span class="badge bg-{{ task.status_badge }}">{{ task.get_status_display }}</span>
+              <span class="badge bg-{{ task.priority_badge }} bg-opacity-75">{{ task.get_priority_display }}</span>
+              <span class="fw-semibold text-truncate">{{ task.title }}</span>
+            </div>
+            <div class="text-muted small mt-1 d-flex align-items-center gap-3 flex-wrap">
+              <span>
+                <span class="project-dot me-1" style="background:{{ task.project.color }};"></span>
+                {{ task.project.name }}
+              </span>
+              {% if task.due_date %}
+                <span class="{% if task.is_overdue %}text-danger fw-semibold{% elif task.is_due_today %}text-warning fw-semibold{% endif %}">
+                  <i class="bi bi-calendar3"></i>
+                  {{ task.due_date|date:'d.m.Y' }}
+                  {% if task.is_overdue %}<i class="bi bi-exclamation-circle"></i>{% endif %}
+                  {% if task.is_due_today %}<i class="bi bi-clock"></i>{% endif %}
+                </span>
+              {% endif %}
+              {% if task.assignee %}
+                <span><i class="bi bi-person"></i> {{ task.assignee.get_full_name|default:task.assignee.username }}</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="d-flex gap-1 flex-shrink-0">
+            <a href="{% url 'tasks:edit' task.pk %}" class="btn btn-sm btn-outline-secondary" title="Редактировать">
+              <i class="bi bi-pencil"></i>
+            </a>
+            <a href="{% url 'tasks:delete' task.pk %}" class="btn btn-sm btn-outline-danger" title="Удалить">
+              <i class="bi bi-trash"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="text-center py-5 text-muted">
+    <i class="bi bi-list-task fs-1 d-block mb-3"></i>
+    {% if selected_project or selected_status or selected_priority %}
+      <p>По заданным фильтрам задач не найдено.</p>
+      <a href="{% url 'tasks:list' %}" class="btn btn-sm btn-outline-secondary">Сбросить фильтры</a>
+    {% else %}
+      <p class="mb-3">У вас пока нет задач.</p>
+      <a href="{% url 'tasks:create' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg"></i> Создать первую задачу
+      </a>
+    {% endif %}
+  </div>
+{% endif %}
 {% endblock %}
